@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>穿越明末 · 剧情沙盘</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#192521;color:#efe7d4;font:16px system-ui,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid #536159;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{margin:0;font:bold 28px Georgia,"Noto Serif SC",serif}
+header p{margin:0;color:#c5cec5;font-size:14px}
+h2{margin:0 0 8px;font-size:20px}
+p{line-height:1.5;color:#c5cec5}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px}
+main.wide{grid-template-columns:minmax(0,1fr) 0}
+main.wide aside{display:none}
+section{padding:12px}
+button,input,select{font:inherit}
+button,select,input:not([type=range]):not([type=checkbox]){background:#293a32;color:#fff4dc;border:1px solid #687a6e;border-radius:6px;padding:7px 10px}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #dba972;outline-offset:2px}
+button[aria-pressed=true]{background:#926042}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
+.bar label{margin:0}
+#map{height:74vh;border:1px solid #536159;border-radius:8px;background:#c9dde2}
+#map.placing{cursor:crosshair}
+aside{padding:16px 18px;border-left:1px solid #536159;max-height:calc(100vh - 70px);overflow:auto;position:sticky;top:0}
+label{display:block;margin:8px 0}
+input[type=range]{width:100%;accent-color:#dba972}
+article{padding:10px 0;border-bottom:1px solid #536159}
+article p{margin:4px 0;overflow-wrap:anywhere}
+article.current p:first-child{color:#ffd196}
+small{color:#c5cec5}
+#title,#chapter{width:100%}
+#query{width:15rem;max-width:100%}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.swatch{width:16px;height:12px;border-radius:2px;display:inline-block;background:var(--faction)}
+.faction-key,.faction-badge{display:inline-flex;align-items:center;gap:6px}
+.faction-key{font-size:14px;background:none;border:0;padding:2px 4px;color:#efe7d4}
+.faction-badge{border:1px solid var(--faction);border-radius:4px;padding:1px 6px;color:#efe7d4;font-size:13px}
+.faction-badge .swatch{width:8px;height:8px}
+/* 时间轴 */
+#timeline{display:flex;gap:2px;height:22px;margin:6px 0 2px}
+#timeline button{flex:var(--w) 1 0;padding:0;border:0;border-radius:3px;background:#34483e;position:relative}
+#timeline button.read{background:#6b5a3c}
+#timeline button.now{background:#dba972}
+#timeline button .fill{position:absolute;inset:0 auto 0 0;background:#dba972;border-radius:3px}
+#phase{font-size:14px;color:#ffd196;margin:2px 0 6px}
+/* 地图元素 */
+.flag-icon{font-size:24px;line-height:1;text-shadow:1px 1px #fff,-1px -1px #fff,1px -1px #fff,-1px 1px #fff;cursor:pointer;white-space:nowrap}
+.story-dot{width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:transparent;border:1.5px solid rgba(176,70,40,.75)}
+.story-dot.focus{background:#c0392b;width:14px;height:14px;border:2px solid #fff;box-shadow:0 0 0 4px rgba(192,57,43,.3)}
+.user-dot{width:12px;height:12px;transform:rotate(45deg);background:#d08a2e;border:2px solid #fff}
+.arrow{font-size:15px;line-height:1;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.leaflet-tooltip.place-tip{background:#fff8e6;color:#342b20;border:1px solid #8a7355;font-size:13px;padding:2px 6px}
+.leaflet-container{font:inherit}
+.leaflet-popup-content{color:#342b20;font-size:14px;line-height:1.5;margin:12px 14px}
+.leaflet-popup-content h3{margin:0 0 4px;font-size:16px}
+.leaflet-popup-content button{background:#f1e6cf;color:#342b20;border:1px solid #a58f6a;padding:4px 8px;margin-top:6px}
+.chapter-ctl{background:#192521ee;color:#fff4dc;border-radius:8px;padding:4px;display:flex;align-items:center;gap:4px;box-shadow:0 1px 4px #0006}
+.chapter-ctl button{min-width:36px;min-height:36px;padding:0 8px;background:#293a32;border:1px solid #687a6e;color:#fff4dc;border-radius:6px}
+.chapter-ctl span{min-width:76px;text-align:center;font-size:14px}
+.chapter-ctl #back20,.chapter-ctl #fwd20{font-size:13px;padding:0 6px}
+@media(max-width:420px){.chapter-ctl span{min-width:60px;font-size:13px}.chapter-ctl button{min-width:32px;padding:0 5px}}
+@media(max-width:760px){
+ main,main.wide{display:block}
+ main.wide aside{display:block}
+ aside{border:0;border-top:1px solid #536159;max-height:none;position:static}
+ #map{height:62vh}
+ #collapse{display:none}
+ header{padding:12px 14px} h1{font-size:22px}
+}
+.lb{pointer-events:none;text-align:center;white-space:nowrap;font-family:"Noto Serif SC","Songti SC",serif}
+.lb span{paint-order:stroke;-webkit-text-stroke:3px #f3ecdc;color:#3a2e22;font-size:12px}
+.lb-dot{text-align:left;display:flex;align-items:center}
+.lb i{flex:none;width:4px;height:4px;margin:0 7px 0 2px;border-radius:50%;background:#7a6650;opacity:.8}
+.lb-pref span{font-size:14px;font-weight:700}.lb-pref i{width:6px;height:6px;margin:0 7px 0 1px;background:#5a4632;opacity:1}
+.lb-prov span{font-size:20px;font-weight:700;color:#8a6a4a;letter-spacing:6px;-webkit-text-stroke:0;opacity:.75}
+.lb-mtn span{color:#7a5a3a;font-style:italic;font-size:13px;letter-spacing:3px}
+.lb-water span{color:#2f6b85;font-size:13px;letter-spacing:2px}
+.lb-wall span{color:#7a4b2a;font-size:12px}
+.leaflet-container{background:#c9dde2}
+.chap{margin-top:10px;border-top:1px solid #3a4a42;padding-top:8px}
+.chap-head{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;width:100%;font-weight:700;color:#efe6cf;line-height:1.4}
+.chap.current .chap-head span{color:#e3b066}
+.chap-head i{font-style:normal;font-weight:400;font-size:12px;color:#b8a77f;border:1px solid #5b6b60;border-radius:10px;padding:1px 8px;white-space:nowrap;align-self:flex-start}
+.chap-head:focus-visible{outline:2px solid #e3b066;outline-offset:2px}
+.chap-sum{margin:8px 0 2px;padding:10px 12px;background:#24302a;border-left:3px solid #b8843f;border-radius:4px;font-size:14px;line-height:1.7;color:#e6dcc4}
+article.ev{margin-left:10px;padding-left:10px;border-left:2px solid #3a4a42}
+article.ev p{font-size:14px;margin:6px 0 2px}
+
+[hidden]{display:none!important}
+#views{display:flex;gap:4px;margin-left:auto}
+#views a{color:#efe7d4;text-decoration:none;padding:6px 14px;border:1px solid #687a6e;border-radius:6px;background:#293a32}
+#views a[aria-current=page]{background:#926042;border-color:#dba972}
+#view-pages{padding:16px 20px;max-width:1100px;margin:0 auto}
+#view-pages h2 small,#view-pages h3 small{font-size:14px;color:#c5cec5;font-weight:normal}
+#view-pages h3{margin:18px 0 8px;color:#e8c99a}
+#view-pages a{color:#f0c88a}
+.vprogress{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 12px;padding:8px 10px;border:1px solid #536159;border-radius:8px;background:#1f2e28}
+.vprogress small{flex-basis:100%}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid #536159;border-left:5px solid var(--faction,#926042);border-radius:8px;background:#22332c;color:#efe7d4!important;text-decoration:none}
+a.card:hover{background:#2c4238}
+.card b{font-size:17px}.card span{color:#e8c99a;font-size:14px}
+.card.planned,.card.locked{opacity:.6}
+.bio-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bio{padding:4px 14px 10px;border:1px solid #536159;border-radius:8px;background:#1f2e28;margin-top:12px}
+.bio.real{border-top:4px solid #8a7a5a}.bio.novel{border-top:4px solid #166c62}.bio.compare{border-top:4px solid #926042}
+.bio ol,.bio ul{padding-left:20px;line-height:1.6;color:#dcd6c6}.bio li{margin:4px 0}
+.chlink{font-size:13px;white-space:nowrap}
+.locked{color:#a9b3aa;font-style:italic}
+a.plink{color:#f0c88a;text-decoration:underline dotted;text-underline-offset:3px}
+.bwrap{margin:12px 0;border:1px solid #536159;border-radius:8px;overflow:hidden}
+.bfield{display:block;width:100%;height:auto;font-family:system-ui,sans-serif}
+.t-bg{fill:#e8dcc0}.t-yuan{fill:#efe2bd;stroke:#c8a86a;stroke-width:1}.t-gully{fill:#c9a978}
+.t-forest{fill:#a9c39a;stroke:#7d9c6e}.t-valley{fill:#d8c89f;stroke:#b0956a;stroke-dasharray:4 3}
+.t-river{fill:none;stroke:#5d93ab;stroke-width:4}.t-trench{fill:none;stroke:#7a3b1a;stroke-width:6;stroke-dasharray:3 3}
+.t-plain{fill:#d9dcb4}.t-gang{fill:#e6d7a6;stroke:#b89e62;stroke-width:1.5}.tl-gang{fill:#7a6535;font-size:17px}.tl-path{fill:#6b5a3a;font-size:14px;font-weight:normal}
+.t-path{fill:none;stroke:#9a7b55;stroke-width:2;stroke-dasharray:8 5}
+.tl{font-size:20px;fill:#6b5a3a;font-weight:bold;opacity:.75}.tl-forest{fill:#3f5f35}.tl-river{fill:#2f6a85;font-size:16px}.tl-trench{fill:#7a3b1a;font-size:16px}
+.mk{fill:#3b2f22}.ml{font-size:15px;fill:#2b241a;paint-order:stroke;stroke:#f3ead4;stroke-width:3px}
+.unit{transition:transform 1s ease,opacity .6s}.ul{font-size:12.5px;fill:#fff;text-anchor:middle;font-weight:bold}
+.arrow{fill:none;stroke-width:4;stroke-dasharray:10 6;opacity:.9}
+.xmark{stroke:#b3261e;stroke-width:4}.xl{fill:#b3261e}
+.bpanel{padding:10px 14px;border:1px solid #536159;border-radius:8px;background:#1f2e28}
+.bpanel p{color:#e4ddcb;line-height:1.7}
+.result{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.result dt{color:#e8c99a}.result dd{margin:0}
+@media (max-width:760px){.bio-cols{grid-template-columns:1fr}#views{margin-left:0}header{gap:8px}}
+
+.viewtog{margin-top:10px}
+.b3d{position:relative;height:68vh;min-height:360px;margin:12px 0;border:1px solid #536159;border-radius:8px;overflow:hidden;background:#1f2e28;touch-action:none}
+.b3d-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.b3d-overlay>div{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.b3d-place{font-size:12px;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.b3d-unit{font-size:12px;font-weight:bold;color:#fff;padding:2px 6px;border-radius:4px;border:1.5px solid #fff4dc;box-shadow:0 1px 4px rgba(0,0,0,.5);transition:opacity .5s}
+.b3d-death{font-size:13px;font-weight:bold;color:#ff6b5b;text-shadow:0 0 3px #000}
+.b3d-msg{padding:20px;color:#c5cec5}
+.b3d-hint{position:absolute;right:8px;bottom:6px;font-size:12px;color:#c5cec5;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:4px;pointer-events:none}
+@media (max-width:760px){.b3d{height:62vh}.b3d-unit{font-size:11px;padding:1px 4px}.b3d-place{font-size:11px}}
+.ctl-toggle{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 8px;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>穿越明末 · 剧情沙盘</h1><p>小说《穿越明末：带领农民起义》（楚环河）剧情地图 · 故事从天启七年（1627 年）开始</p><nav id="views" aria-label="切换页面"><a href="#/map" data-view="map">地图</a><a href="#/battles" data-view="battles">战役</a><a href="#/people" data-view="people">人物</a></nav></header>
+<main id="main">
+<section>
+ <div class="bar">
+  <button id="fit" type="button">全图</button>
+  <button id="place" type="button" aria-pressed="false">标记事件</button>
+  <form id="locate" class="bar" style="margin:0">
+   <input id="query" type="search" list="place-options" placeholder="查找地名，如澄城、洛川" aria-label="查找地名">
+   <datalist id="place-options"></datalist>
+   <button>定位</button>
+  </form>
+  <small id="locate-status" role="status"></small>
+  <label style="display:flex;align-items:center;gap:6px;font-size:14px">路线 <select id="routeSel" aria-label="显示哪支势力的行军路线"><option value="wangTie">只看铁营</option><option value="__all">全部势力</option><option value="__none">不显示</option></select></label>
+  <button id="collapse" type="button" style="margin-left:auto">收起侧栏</button>
+ </div>
+ <div id="map" aria-label="明末剧情地图"></div>
+ <div id="faction-legend" class="legend" aria-label="势力颜色（点击查看简介）"></div>
+ <p><small>填色为县境示意（按相邻县治大致划分，并非真实县界；实色为占领，同一势力相邻的县合并成平滑片区；浅色虚线为归属待核）。小圆点为已出现过的剧情地点（放大后显示），红点为当前剧情所在地。大别山时期按总寨分块显示根据地山区（实色为控制，细虚线为扩张中，粗虚线为官军围剿中），白圈为仍由官府据守的县城。旗帜为各部最近记录的位置，点击可看势力简介。箭头虚线为最近 100 章内的行军，越早越淡。</small></p>
+ <p><small>本站为读者自制的剧情地图，已获原作者楚环河同意公开。章节摘要、人物与战役介绍均为自行概括，不含原文；原著请到番茄小说阅读《穿越明末：带领农民起义》。</small></p>
+ <p><small>底图为自绘示意，不使用任何受版权保护的地图图片：河流、湖泊、海岸线来自 Natural Earth 公共领域数据；明代两京十三司的范围以现代省界近似合并，长城与明代黄河故道为示意线；府州县位置以今址经纬度标注。<br>第 1–600 章为逐条整理；第 601 章以后已逐章梳理（标“逐章梳理”），少量地点仍按原文地名自动提取，标“（自动整理）”，可能有误。章节号以番茄小说目录为准，个别章节可能有出入。</small></p>
+</section>
+<aside>
+ <h2>章节进度</h2>
+ <div id="timeline" role="group" aria-label="剧情阶段"></div>
+ <p id="phase"></p>
+ <p id="era-date" style="margin:0 0 6px"></p>
+ <div class="bar"><button id="play" type="button">播放</button><label><input id="follow" type="checkbox" checked> 跟随剧情</label></div>
+ <label>看到第 <input id="limit" type="number" min="1" max="99999" aria-label="阅读进度" style="width:6rem"> 章</label>
+ <input id="slider" type="range" min="1" value="1" aria-label="章节回看">
+ <p id="status" role="status"></p>
+ <form id="form" hidden>
+  <label>发生章节<input id="chapter" type="number" min="1" max="99999" required></label>
+  <label>事件或地点<input id="title" maxlength="160" required></label>
+  <button>保存标记</button> <button id="cancel" type="button">取消</button>
+ </form>
+ <label>章节批次 <select id="batch"></select></label>
+ <p id="place-history" hidden><span id="history-name"></span> <button id="clear-history" type="button">返回章节</button></p>
+ <div id="events"></div>
+ <p><button id="export" type="button">复制标记数据</button> <button id="restore" type="button">导入标记</button><input id="file" type="file" accept=".json" hidden></p>
+ <div id="export-box" hidden><textarea id="export-text" rows="6" style="width:100%;background:#101916;color:#efe7d4;border:1px solid #687a6e;border-radius:6px" readonly></textarea><small id="export-status"></small></div>
+ <small>标记保存在当前浏览器。换设备时：点“复制标记数据”，把内容存成 .json 文件，再在新设备上“导入标记”。</small>
+</aside>
+</main>
+<div id="view-pages" hidden></div>
+<script src="leaflet.js"></script>
+<script src="app.js"></script>
+<script src="views.js"></script>
+</body>
+</html>
