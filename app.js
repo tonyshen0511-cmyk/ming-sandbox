@@ -6,7 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const getJSON = (url, fallback) => fetch(url).then(r => { if (!r.ok) throw Error(url); return r.json(); })
   .catch(e => { if (fallback !== undefined) return fallback; throw e; });
 // 数据打包在 data.json 里；没有时退回到分开的文件
-const bundle = await getJSON('data.json', {});
+const bundle = await getJSON('data.json' + (window.SB_VER ? '?v=' + window.SB_VER : ''), {});
 const getData = (name, fallback) => name in bundle ? Promise.resolve(bundle[name]) : getJSON(name + '.json', fallback);
 const [storyData, gazetteer, counties, autoPlaces, autoOcc] = await Promise.all([
   getData('story-events'), getData('gazetteer', []), getData('counties', {}),

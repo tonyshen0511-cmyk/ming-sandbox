@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb = null, battleTimer = null, cur3d = null;
 let b3dLoad = null;
-const load3d = () => b3dLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'battle3d.js'; sc.onload = ok; sc.onerror = () => { b3dLoad = null; no(); }; document.head.append(sc); });
+const load3d = () => b3dLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'battle3d.js' + (window.SB_VER ? '?v=' + window.SB_VER : ''); sc.onload = ok; sc.onerror = () => { b3dLoad = null; no(); }; document.head.append(sc); });
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 
