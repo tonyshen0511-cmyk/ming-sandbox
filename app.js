@@ -301,18 +301,20 @@ for (const [name, kind, lon, lat] of gazetteer) {
 }
 for (const [name, v] of Object.entries(locations)) if (!seenNames.has(name)) labelItems.push({t: name, ll: [v[1], v[0]], cls: 'lb-town', pr: 4, z: 8, dot: true});
 const labelLayer = L.layerGroup().addTo(map);
+let shownLabels = new Set(), onLabels = null;   // 当前画出来的地名（剧情地点小圈只在地名显示时出现）
 function drawLabels() {
-  labelLayer.clearLayers();
+  labelLayer.clearLayers(); shownLabels = new Set();
   const z = map.getZoom(), bounds = map.getBounds().pad(0.1), taken = [];
   for (const it of [...labelItems].sort((a, b) => a.pr - b.pr)) {
     if (z < it.z || !bounds.contains(it.ll)) continue;
     const p = map.latLngToContainerPoint(it.ll), w = it.t.length * (it.cls === 'lb-prov' ? 22 : it.cls === 'lb-pref' ? 15 : 13) + (it.dot ? 16 : 8), h = it.cls === 'lb-prov' ? 26 : 16;
     const r = it.dot ? {x0: p.x - 4, x1: p.x + w, y0: p.y - h / 2, y1: p.y + h / 2} : {x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h, y1: p.y + 4};
     if (taken.some(o => r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0)) continue;
-    taken.push(r);
+    taken.push(r); shownLabels.add(it.t); shownLabels.add(it.t.replace(/(县|府|州)$/, ''));
     L.marker(it.ll, {pane: 'baseLabels', interactive: false, keyboard: false, icon: L.divIcon({className: 'lb ' + it.cls + (it.dot ? ' lb-dot' : ''),
       html: (it.dot ? '<i></i>' : '') + '<span>' + esc(it.t) + '</span>', iconSize: [w, h], iconAnchor: it.dot ? [4, h / 2] : [w / 2, h - 2]})}).addTo(labelLayer);
   }
+  if (onLabels) onLabels();
 }
 map.on('zoomend moveend', drawLabels);
 map.fitBounds(BOUNDS);
@@ -323,6 +325,7 @@ map.attributionControl.addAttribution('底图自绘：河流湖泊海岸来自 N
 drawLabels();
 const layers = {occ: L.layerGroup().addTo(map), routes: L.layerGroup().addTo(map), places: L.layerGroup().addTo(map),
   flags: L.layerGroup().addTo(map), user: L.layerGroup().addTo(map), search: L.layerGroup().addTo(map)};
+onLabels = () => { if (typeof drawPlaces === 'function' && events) drawPlaces(); };
 
 // 地图右上角的章节小控件
 const Ctl = L.Control.extend({onAdd() {
@@ -382,6 +385,23 @@ function showFaction(key, latlng) {
   if (btn) btn.onclick = () => { map.closePopup(); showPlaceHistory(btn.dataset.place); };
 }
 
+// 剧情地点小圈：只在该地名标注显示出来时才画（当前剧情所在地始终显示）
+function drawPlaces() {
+  const limit = currentChapter;
+  layers.places.clearLayers();
+  const seen = new Map();
+  for (const e of events) if (e.chapter <= limit) for (const s of e.sites) seen.set(s, (seen.get(s) || 0) + 1);
+  const focus = storyFocus();
+  for (const [name, n] of seen) {
+    const ll = coordOf(name); if (!ll) continue;
+    const isFocus = focus && focus.place === name;
+    if (!isFocus && !(shownLabels.has(name) || shownLabels.has(name.replace(/(县|府|州)$/, '')))) continue;
+    L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="story-dot' + (isFocus ? ' focus' : '') + '"></div>',
+      iconSize: isFocus ? [18, 18] : [10, 10]}), zIndexOffset: isFocus ? 500 : 0})
+      .bindTooltip(name + ' · ' + n + ' 条记录', {className: 'place-tip', direction: 'top', offset: [0, -8]})
+      .on('click', () => showPlaceHistory(name)).addTo(layers.places);
+  }
+}
 function render() {
   const limit = currentChapter;
   $('status').textContent = '显示截至第 ' + limit + ' 章';
@@ -475,20 +495,7 @@ function render() {
       html: '<div class="arrow" style="color:' + color + ';opacity:' + op.toFixed(2) + ';transform:rotate(' + ang.toFixed(1) + 'deg)">➤</div>'})})
       .addTo(layers.routes);
   }
-  // 剧情地点
-  layers.places.clearLayers();
-  const seen = new Map();
-  for (const e of events) if (e.chapter <= limit) for (const s of e.sites) seen.set(s, (seen.get(s) || 0) + 1);
-  const focus = storyFocus();
-  for (const [name, n] of seen) {
-    const ll = coordOf(name); if (!ll) continue;
-    const isFocus = focus && focus.place === name;
-    if (!isFocus && map.getZoom() < 6.5) continue;
-    L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="story-dot' + (isFocus ? ' focus' : '') + '"></div>',
-      iconSize: isFocus ? [18, 18] : [10, 10]}), zIndexOffset: isFocus ? 500 : 0})
-      .bindTooltip(name + ' · ' + n + ' 条记录', {className: 'place-tip', direction: 'top', offset: [0, -8]})
-      .on('click', () => showPlaceHistory(name)).addTo(layers.places);
-  }
+  drawPlaces();
   // 旗帜
   layers.flags.clearLayers();
   const stack = new Map();
