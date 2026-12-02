@@ -456,7 +456,9 @@ function render() {
   // 各总寨合并成一整片，中间不画分界线（分区只用于悬停提示）
   if (dabieU) for (const sp of dabieU.spans) if (limit >= sp.from && limit < sp.to) {
     const c = factions.wangTie.color;
-    L.polygon(sp.rings, {color: c, weight: 2, opacity: 0.85, fillColor: c, fillOpacity: 0.3, smoothFactor: 1.5, interactive: false}).addTo(layers.occ);
+    // 主力奔袭襄阳（第 1898 章起）后只剩留守部队：虚线、淡色
+    L.polygon(sp.rings, sp.rear ? {color: c, weight: 1.5, dashArray: '6 5', opacity: 0.6, fillColor: c, fillOpacity: 0.1, smoothFactor: 1.5, interactive: false}
+      : {color: c, weight: 2, opacity: 0.85, fillColor: c, fillOpacity: 0.3, smoothFactor: 1.5, interactive: false}).addTo(layers.occ);
   }
   for (const [n, [ll, reg]] of Object.entries(DABIE_TOWNS))
     if (active[reg] && active[reg] !== 'rear')
