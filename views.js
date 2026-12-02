@@ -303,6 +303,25 @@ function battlePage(root, id) {
   }
 }
 
+// ───────── 联系站长 ─────────
+function contactPage(root) {
+  const mail = ['tonyshen0511', 'gmail.com'].join('@');
+  root.innerHTML = '<h2>联系站长</h2>' +
+    '<p>发现地点、时间、势力标错了，或者有想看的战役、人物，欢迎发邮件告诉我。来信时最好写上章节号，方便我核对。</p>' +
+    '<div class="contact-box"><span class="contact-mail"></span>' +
+    '<button type="button" id="copy-mail">复制邮箱</button> <a class="btnlike" id="write-mail">写邮件</a>' +
+    '<small id="copy-status" role="status"></small></div>' +
+    '<p><small>本站为读者自制，与原作者、番茄小说无关；原著问题请到番茄小说书页或作者粉丝群交流。</small></p>';
+  root.querySelector('.contact-mail').textContent = mail;
+  const w = root.querySelector('#write-mail');
+  w.href = 'mailto:' + mail + '?subject=' + encodeURIComponent('剧情沙盘反馈');
+  root.querySelector('#copy-mail').onclick = async () => {
+    const st = root.querySelector('#copy-status');
+    try { await navigator.clipboard.writeText(mail); st.textContent = '已复制'; }
+    catch { st.textContent = '复制失败，请长按邮箱手动复制'; }
+  };
+}
+
 // ───────── 路由 ─────────
 function route() {
   if (!sb) return;
@@ -310,11 +329,12 @@ function route() {
   const [, view = 'map', id] = (location.hash || '#/map').replace(/^#\/?/, '#/').split('/').map(decodeURIComponent);
   const main = $('main'), pv = $('view-pages');
   document.querySelectorAll('#views a').forEach(a => a.setAttribute('aria-current', a.dataset.view === view ? 'page' : 'false'));
-  if (view !== 'people' && view !== 'battles') {
+  if (view !== 'people' && view !== 'battles' && view !== 'contact') {
     main.hidden = false; pv.hidden = true; sb.map.invalidateSize(); return;
   }
   main.hidden = true; pv.hidden = false;
-  if (view === 'people') id ? personPage(pv, id) : peopleList(pv);
+  if (view === 'contact') contactPage(pv);
+  else if (view === 'people') id ? personPage(pv, id) : peopleList(pv);
   else id ? battlePage(pv, id) : battleList(pv);
   window.scrollTo(0, 0);
 }
