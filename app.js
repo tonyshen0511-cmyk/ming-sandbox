@@ -13,6 +13,7 @@ const [storyData, gazetteer, counties, autoPlaces, autoOcc] = await Promise.all(
   getData('places', {}), getData('occupations', [])
 ]);
 const dabie = await getData('dabie', []);
+const dabieU = await getData('dabieU', null);   // 合并后的根据地轮廓（参照读者地图）
 const territory = await getData('territory', []);
 // 人物传记、战役详解（由 views.js 显示）
 const PEOPLE = await getData('people', []), BATTLES = await getData('battles', []), GOV = await getData('gov', null);
@@ -447,9 +448,15 @@ function render() {
     const st = regionStage(r, limit); if (!st) continue;
     active[r.name] = st[1];
     const [fo, dash, op] = STAGE_STYLE[st[1]], c = factions.wangTie.color;
-    L.polygon(r.poly, {color: c, weight: 1.5, dashArray: dash, opacity: op, fillColor: c, fillOpacity: fo})
+    const cell = dabieU && dabieU.cells[r.name];
+    L.polygon(cell || r.poly, cell ? {stroke: false, fill: true, fillOpacity: 0} : {color: c, weight: 1.5, dashArray: dash, opacity: op, fillColor: c, fillOpacity: fo})
       .bindTooltip(r.name + '山区 · ' + STAGE_WORD[st[1]] + '<br>' + esc(st[2]), {className: 'place-tip', sticky: true})
       .addTo(layers.occ);
+  }
+  // 各总寨合并成一整片，中间不画分界线（分区只用于悬停提示）
+  if (dabieU) for (const sp of dabieU.spans) if (limit >= sp.from && limit < sp.to) {
+    const c = factions.wangTie.color;
+    L.polygon(sp.rings, {color: c, weight: 2, opacity: 0.85, fillColor: c, fillOpacity: 0.3, smoothFactor: 1.5, interactive: false}).addTo(layers.occ);
   }
   for (const [n, [ll, reg]] of Object.entries(DABIE_TOWNS))
     if (active[reg] && active[reg] !== 'rear')
