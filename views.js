@@ -420,6 +420,7 @@ function contactPage(root) {
     '<div class="contact-box"><span class="contact-mail"></span>' +
     '<button type="button" id="copy-mail">复制邮箱</button> <a class="btnlike" id="write-mail">写邮件</a>' +
     '<small id="copy-status" role="status"></small></div>' +
+    '<h3>致谢</h3><p>番茄书友「王铁本铁」提供了大别山根据地地图，帮助校正了天堂寨、青天村、火烧岭等地点和根据地范围。也欢迎更多书友提供地图或指出错误。</p>' +
     '<p><small>本站为读者自制，与原作者、番茄小说无关；原著问题请到番茄小说书页或作者粉丝群交流。</small></p>';
   root.querySelector('.contact-mail').textContent = mail;
   const w = root.querySelector('#write-mail');
