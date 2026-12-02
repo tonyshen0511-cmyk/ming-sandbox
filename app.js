@@ -15,7 +15,7 @@ const [storyData, gazetteer, counties, autoPlaces, autoOcc] = await Promise.all(
 const dabie = await getData('dabie', []);
 const territory = await getData('territory', []);
 // 人物传记、战役详解（由 views.js 显示）
-const PEOPLE = await getData('people', []), BATTLES = await getData('battles', []);
+const PEOPLE = await getData('people', []), BATTLES = await getData('battles', []), GOV = await getData('gov', null);
 const PEOPLE_ID = new Map(PEOPLE.map(p => [p.name, p.id]));
 const NAME_RE = PEOPLE.length ? new RegExp('(' + PEOPLE.map(p => p.name).sort((a, b) => b.length - a.length).join('|') + ')', 'g') : null;
 const personLink = n => PEOPLE_ID.has(n) ? '<a class="plink" href="#/people/' + PEOPLE_ID.get(n) + '">' + esc(n) + '</a>' : esc(n);
@@ -697,7 +697,7 @@ $('file').onchange = async () => {
 window.addEventListener('resize', () => map.invalidateSize());
 // 给 views.js（人物、战役页面）用的接口
 window.__sb = {get chapter() { return currentChapter; }, setChapter, showFaction, fname, factions, events, map, showPlaceHistory, monthOf,
-  people: PEOPLE, battles: BATTLES, linkNames, esc};
+  people: PEOPLE, battles: BATTLES, gov: GOV, linkNames, esc};
 window.dispatchEvent(new Event('sb:ready'));
 let lastZ = null;
 map.on('zoomend', () => { const z = map.getZoom() >= 6.5; if (z !== lastZ) { lastZ = z; render(); } });

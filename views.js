@@ -303,6 +303,74 @@ function battlePage(root, id) {
   }
 }
 
+// ───────── 军政府架构 ─────────
+function govPage(root) {
+  const G = sb.gov, cur = sb.chapter;
+  root.innerHTML = '<h2>义军政权架构</h2><p>按阅读进度显示当时的机构和人选。颜色表示出身营头；点人名可看人物传记。</p>';
+  root.append(progressBar());
+  if (!G) return;
+  const st = G.stages.find(s => cur >= s.from && cur <= s.to);
+  if (!st) { root.insertAdjacentHTML('beforeend', '<p class="locked">此时义军还没有统一的政权机构，读到第 ' + G.stages[0].from + ' 章后解锁。</p>'); return; }
+  const legend = document.createElement('div'); legend.className = 'legend';
+  for (const [, [nm, fk]] of Object.entries(G.ying)) legend.insertAdjacentHTML('beforeend', '<span class="faction-key" style="--faction:' + (fk && sb.factions[fk] ? sb.factions[fk].color : '#8a8a8a') + '"><span class="swatch"></span>' + esc(nm) + '</span>');
+  const head = document.createElement('div'); head.className = 'gov-stage';
+  head.innerHTML = '<h3>' + esc(st.name) + '</h3><p>' + esc(st.desc) + '</p>';
+  root.append(head, legend);
+  const yc = y => { const v = y && G.ying[y]; return v && v[1] && sb.factions[v[1]] ? sb.factions[v[1]].color : '#8a8a8a'; };
+  const holdersAt = h => {   // 同一章起任的多人都显示；后来的接替前任
+    const ok = (h || []).filter(x => x[0] <= cur); if (!ok.length) return [];
+    const last = Math.max(...ok.map(x => x[0])); const firstSet = ok.filter(x => x[0] === last);
+    return firstSet.length > 1 || ok.length === 1 ? firstSet : [ok[ok.length - 1]];
+  };
+  const prev = h => { const ok = (h || []).filter(x => x[0] <= cur); return ok.length > 1 && ok[ok.length - 1][0] !== ok[0][0] ? ok.slice(0, -1) : []; };
+  function card(n, cls = '') {
+    const el = document.createElement('div'); el.className = 'gov-card ' + cls;
+    const hs = holdersAt(n.h);
+    el.style.setProperty('--faction', hs.length ? yc(hs[0][2]) : '#536159');
+    const t = document.createElement('b'); t.textContent = n.t; el.append(t);
+    for (const [, name, y] of hs) { const p = document.createElement('div'); p.className = 'gov-holder'; p.style.setProperty('--faction', yc(y)); p.append(sb.linkNames(name)); el.append(p); }
+    const pv = prev(n.h); if (pv.length) { const s = document.createElement('small'); s.textContent = '前任：' + pv.map(x => x[1] + '（第 ' + x[0] + ' 章起）').join('、'); el.append(s); }
+    if (n.d) { const d = document.createElement('small'); d.className = 'gov-desc'; d.textContent = n.d; el.append(d); }
+    const chips = (n.chips || []).filter(c => (c.f ?? 0) <= cur);
+    if (chips.length) {
+      const box = document.createElement('div'); box.className = 'gov-chips';
+      for (const c of chips) {
+        const ch = document.createElement('span'); ch.className = 'gov-chip'; const hh = holdersAt(c.h);
+        ch.style.setProperty('--faction', hh.length ? yc(hh[0][2]) : '#536159');
+        ch.append(c.t + (hh.length ? '：' : ''));
+        hh.forEach((x, i) => { if (i) ch.append('、'); ch.append(sb.linkNames(x[1])); });
+        box.append(ch);
+      }
+      el.append(box);
+    }
+    return el;
+  }
+  const tree = st.name === '革命军政府' ? G.gov : G.alliance;
+  const top = document.createElement('div'); top.className = 'gov-top';
+  for (const n of tree.top) if (n.f <= cur) top.append(card(n, 'gov-head'));
+  root.append(top);
+  const cols = document.createElement('div'); cols.className = 'gov-cols';
+  for (const col of tree.cols) {
+    if (col.kids) {
+      const sec = document.createElement('section'); sec.className = 'gov-col';
+      sec.innerHTML = '<h4>' + esc(col.t) + '</h4>' + (col.d ? '<p><small>' + esc(col.d) + '</small></p>' : '');
+      const shown = col.kids.filter(k => k.f <= cur);
+      for (const k of shown) sec.append(card(k));
+      const hidden = col.kids.length - shown.length;
+      if (hidden) sec.insertAdjacentHTML('beforeend', '<p class="locked">还有 ' + hidden + ' 个职位，继续阅读后解锁。</p>');
+      cols.append(sec);
+    } else if (col.f <= cur) { const sec = document.createElement('section'); sec.className = 'gov-col'; sec.append(card(col)); cols.append(sec); }
+  }
+  root.append(cols);
+  const ms = G.milestones.filter(m => m[0] <= cur);
+  if (ms.length) {
+    const sec = document.createElement('section'); sec.className = 'bio'; sec.innerHTML = '<h3>建制大事</h3>';
+    const ul = document.createElement('ul');
+    for (const [c, t] of ms) { const li = document.createElement('li'); li.append(chapterLink(c), ' ', sb.linkNames(t)); ul.append(li); }
+    sec.append(ul); root.append(sec);
+  }
+}
+
 // ───────── 联系站长 ─────────
 function contactPage(root) {
   const mail = ['tonyshen0511', 'gmail.com'].join('@');
@@ -329,11 +397,12 @@ function route() {
   const [, view = 'map', id] = (location.hash || '#/map').replace(/^#\/?/, '#/').split('/').map(decodeURIComponent);
   const main = $('main'), pv = $('view-pages');
   document.querySelectorAll('#views a').forEach(a => a.setAttribute('aria-current', a.dataset.view === view ? 'page' : 'false'));
-  if (view !== 'people' && view !== 'battles' && view !== 'contact') {
+  if (view !== 'people' && view !== 'battles' && view !== 'contact' && view !== 'gov') {
     main.hidden = false; pv.hidden = true; sb.map.invalidateSize(); return;
   }
   main.hidden = true; pv.hidden = false;
   if (view === 'contact') contactPage(pv);
+  else if (view === 'gov') govPage(pv);
   else if (view === 'people') id ? personPage(pv, id) : peopleList(pv);
   else id ? battlePage(pv, id) : battleList(pv);
   window.scrollTo(0, 0);

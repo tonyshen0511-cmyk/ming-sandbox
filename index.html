@@ -144,10 +144,25 @@ a.plink{color:#f0c88a;text-decoration:underline dotted;text-underline-offset:3px
 .contact-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:14px 16px;border:1px solid #536159;border-radius:8px;background:#1f2e28}
 .contact-mail{font-size:20px;color:#ffd196;user-select:all;overflow-wrap:anywhere}
 .btnlike{display:inline-block;background:#293a32;color:#fff4dc!important;border:1px solid #687a6e;border-radius:6px;padding:7px 10px;text-decoration:none}
+.gov-stage h3{margin-bottom:4px}
+.gov-top{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.gov-top .gov-card{flex:1 1 220px;max-width:340px}
+.gov-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:start}
+.gov-col{border:1px solid #536159;border-radius:8px;padding:8px 10px;background:#1c2a24}
+.gov-col h4{margin:2px 0 2px;color:#e8c99a;font-size:17px}
+.gov-col>p{margin:0 0 6px}
+.gov-card{border:1px solid #536159;border-left:5px solid var(--faction);border-radius:7px;background:#22332c;padding:7px 9px;margin:7px 0;display:flex;flex-direction:column;gap:2px}
+.gov-card.gov-head{background:#2a3d34;border-width:1px 1px 1px 6px}
+.gov-card b{font-size:15px;color:#efe7d4}
+.gov-holder{color:#ffd196;font-size:15px}
+.gov-holder::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faction);margin-right:6px;vertical-align:middle}
+.gov-desc{color:#a9b3aa}
+.gov-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.gov-chip{font-size:13px;padding:2px 6px;border-radius:5px;background:#1a2621;border:1px solid #455a4f;border-left:3px solid var(--faction);color:#dcd6c6}
 </style>
 </head>
 <body>
-<header><h1>穿越明末 · 剧情沙盘</h1><p>小说《穿越明末：带领农民起义》（楚环河）剧情地图 · 故事从天启七年（1627 年）开始</p><nav id="views" aria-label="切换页面"><a href="#/map" data-view="map">地图</a><a href="#/battles" data-view="battles">战役</a><a href="#/people" data-view="people">人物</a><a href="#/contact" data-view="contact">联系</a></nav></header>
+<header><h1>穿越明末 · 剧情沙盘</h1><p>小说《穿越明末：带领农民起义》（楚环河）剧情地图 · 故事从天启七年（1627 年）开始</p><nav id="views" aria-label="切换页面"><a href="#/map" data-view="map">地图</a><a href="#/battles" data-view="battles">战役</a><a href="#/people" data-view="people">人物</a><a href="#/gov" data-view="gov">政权</a><a href="#/contact" data-view="contact">联系</a></nav></header>
 <main id="main">
 <section>
  <div class="bar">
@@ -192,8 +207,8 @@ a.plink{color:#f0c88a;text-decoration:underline dotted;text-underline-offset:3px
 </main>
 <div id="view-pages" hidden></div>
 <script src="leaflet.js"></script>
-<script>window.SB_VER="20261201c"</script>
-<script src="app.js?v=20261201c"></script>
-<script src="views.js?v=20261201c"></script>
+<script>window.SB_VER="20261201d"</script>
+<script src="app.js?v=20261201d"></script>
+<script src="views.js?v=20261201d"></script>
 </body>
 </html>
