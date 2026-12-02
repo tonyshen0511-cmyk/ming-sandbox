@@ -69,7 +69,7 @@ function controlCanvas(b, ph, scale = 1) {
   ctx.stroke();
   return cv;
 }
-let showControl = true;
+let showControl = true, govMode = 'tree';
 
 // ───────── 人物 ─────────
 function peopleList(root) {
@@ -346,7 +346,47 @@ function govPage(root) {
     return el;
   }
   const tree = st.name === '革命军政府' ? G.gov : G.alliance;
+  const tog = document.createElement('div'); tog.className = 'bar viewtog';
+  for (const [m, t] of [['tree', '树状图'], ['cards', '卡片']]) {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; bt.setAttribute('aria-pressed', String(govMode === m));
+    bt.onclick = () => { govMode = m; const y = scrollY; govPage(root); scrollTo(0, y); }; tog.append(bt);
+  }
+  root.append(tog);
+  if (govMode === 'tree') {
+    // 纵向树：摄政官（盟主）为根，各机构依次往下展开；点节点可收起/展开
+    const holderSpan = (h) => { const f = document.createDocumentFragment(); holdersAt(h).forEach(([, name, y], i) => {
+      const sp = document.createElement('span'); sp.className = 'gt-holder'; sp.style.setProperty('--faction', yc(y)); if (i) f.append(' '); sp.append(sb.linkNames(name)); f.append(sp); }); return f; };
+    const mk = (title, h, desc, kids) => {
+      const li = document.createElement('li'); const box = document.createElement('div'); box.className = 'gt-node';
+      const hs = holdersAt(h); box.style.setProperty('--faction', hs.length ? yc(hs[0][2]) : '#687a6e');
+      const b = document.createElement('b'); b.textContent = title; box.append(b, holderSpan(h));
+      if (desc) { const d = document.createElement('small'); d.textContent = desc; box.append(d); }
+      li.append(box);
+      const ks = kids.filter(Boolean);
+      if (ks.length) {
+        const ul = document.createElement('ul'); ks.forEach(k => ul.append(k)); li.append(ul);
+        const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'gt-tog'; tg.textContent = '−'; tg.setAttribute('aria-label', '收起或展开');
+        tg.onclick = () => { const c = ul.hidden = !ul.hidden; tg.textContent = c ? '+' : '−'; }; box.prepend(tg);
+      }
+      return li;
+    };
+    const fromNode = n => n.f <= cur ? mk(n.t, n.h, n.d, (n.chips || []).filter(c => (c.f ?? 0) <= cur).map(c => mk(c.t, c.h, '', []))) : null;
+    const [root0, ...rest] = tree.top.filter(n => n.f <= cur);
+    const branches = [...rest.map(fromNode),
+      ...tree.cols.map(col => col.kids ? mk(col.t, [], col.d, col.kids.map(fromNode)) : fromNode(col))];
+    const ul = document.createElement('ul'); ul.className = 'gtree';
+    ul.append(mk(root0.t, root0.h, root0.d, branches));
+    const wrapT = document.createElement('div'); wrapT.className = 'gtree-wrap'; wrapT.append(ul);
+    // 默认展开两层，更细的下属机构先收起
+    const setAll = open => wrapT.querySelectorAll('ul ul').forEach(u => { let dep = 0; for (let a = u.parentElement; a && a !== wrapT; a = a.parentElement) if (a.tagName === 'UL') dep++; const deep = dep >= 3; const v = open === null ? deep : !open;
+      u.hidden = v; const tg = u.parentElement.querySelector(':scope > .gt-node > .gt-tog'); if (tg) tg.textContent = v ? '+' : '−'; });
+    setAll(null);
+    const ctl = document.createElement('div'); ctl.className = 'bar';
+    for (const [t, v] of [['全部展开', true], ['收起细项', null]]) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; bt.onclick = () => setAll(v); ctl.append(bt); }
+    root.append(ctl, wrapT);
+  }
   const top = document.createElement('div'); top.className = 'gov-top';
+  if (govMode === 'tree') top.hidden = true;
   for (const n of tree.top) if (n.f <= cur) top.append(card(n, 'gov-head'));
   root.append(top);
   const cols = document.createElement('div'); cols.className = 'gov-cols';
@@ -361,6 +401,7 @@ function govPage(root) {
       cols.append(sec);
     } else if (col.f <= cur) { const sec = document.createElement('section'); sec.className = 'gov-col'; sec.append(card(col)); cols.append(sec); }
   }
+  if (govMode === 'tree') cols.hidden = true;
   root.append(cols);
   const ms = G.milestones.filter(m => m[0] <= cur);
   if (ms.length) {

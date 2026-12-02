@@ -159,6 +159,21 @@ a.plink{color:#f0c88a;text-decoration:underline dotted;text-underline-offset:3px
 .gov-desc{color:#a9b3aa}
 .gov-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .gov-chip{font-size:13px;padding:2px 6px;border-radius:5px;background:#1a2621;border:1px solid #455a4f;border-left:3px solid var(--faction);color:#dcd6c6}
+.gtree-wrap{overflow-x:auto;margin:10px 0;padding:10px 4px;border:1px solid #536159;border-radius:8px;background:#1c2a24}
+.gtree,.gtree ul{list-style:none;margin:0;padding:0}
+.gtree ul{padding-left:26px}
+.gtree li{position:relative;padding:5px 0 0 16px}
+.gtree>li{padding-left:0}
+.gtree ul>li::before{content:'';position:absolute;left:0;top:0;bottom:0;border-left:2px solid #5d7166}
+.gtree ul>li:last-child::before{bottom:auto;height:22px}
+.gtree ul>li::after{content:'';position:absolute;left:0;top:22px;width:14px;border-top:2px solid #5d7166}
+.gt-node{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;max-width:100%;padding:5px 10px;border:1px solid #536159;border-left:5px solid var(--faction);border-radius:7px;background:#22332c}
+.gtree>li>.gt-node{background:#2f4339;border-width:1px 1px 1px 6px}
+.gt-node b{color:#efe7d4;font-size:15px}
+.gt-node small{flex-basis:100%;color:#a9b3aa;font-size:12.5px}
+.gt-holder{color:#ffd196;font-size:14.5px}
+.gt-holder::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faction);margin-right:5px;vertical-align:middle}
+.gt-tog{padding:0 6px!important;line-height:18px;font-size:14px;border-radius:4px!important;margin-right:2px}
 </style>
 </head>
 <body>
@@ -207,8 +222,8 @@ a.plink{color:#f0c88a;text-decoration:underline dotted;text-underline-offset:3px
 </main>
 <div id="view-pages" hidden></div>
 <script src="leaflet.js"></script>
-<script>window.SB_VER="20261201d"</script>
-<script src="app.js?v=20261201d"></script>
-<script src="views.js?v=20261201d"></script>
+<script>window.SB_VER="20261201e"</script>
+<script src="app.js?v=20261201e"></script>
+<script src="views.js?v=20261201e"></script>
 </body>
 </html>
