@@ -318,6 +318,7 @@ function drawLabels() {
   if (onLabels) onLabels();
 }
 map.on('zoomend moveend', drawLabels);
+const mapLowZ = () => map.getContainer().classList.toggle('lowz', map.getZoom() < 8); map.on('zoomend', mapLowZ); mapLowZ();
 map.fitBounds(BOUNDS);
 let routeAuto = true;   // 用户没手动选过时：开府前默认看王铁部，开府后默认看全部革命军
 $('routeSel').addEventListener('change', () => { routeAuto = false; render(); });
@@ -516,12 +517,15 @@ function render() {
   const stack = new Map();
   for (const [f, e] of lastPositions(limit)) {
     if (f === 'ming' || !isActive(f, limit)) continue;
+    // 大别山围剿期间，山区里的官军改用下面按原文梳理的各部位置
+    if (isMing(f) && limit >= 1663 && limit < 1741 && e.ll.lat > 30.3 && e.ll.lat < 31.9 && e.ll.lng > 114.9 && e.ll.lng < 117.1) continue;
     const k = stack.get(e.place) || 0; stack.set(e.place, k + 1);
     L.marker(e.ll, {icon: L.divIcon({className: '', html: '<div class="flag-icon" style="color:' + factions[f].color + (isStale(e, limit) ? ';opacity:0.45' : '') + '">⚑</div>',
       iconSize: [20, 24], iconAnchor: [4 - k * 16, 26]}), zIndexOffset: 1000})
       .bindTooltip(fname(f, limit) + ' · 最近记录：' + e.place + '（第 ' + e.chapter + ' 章' + (isStale(e, limit) ? '，约 ' + Math.round(monthOf(limit) - monthOf(e.chapter)) + ' 个月前，位置可能已变' : '') + '）', {className: 'place-tip'})
       .on('click', ev => showFaction(f, ev.latlng)).addTo(layers.flags);
   }
+  drawUnits();
   // 用户标记
   layers.user.clearLayers();
   for (const r of records.filter(r => r.chapter <= limit))
@@ -576,6 +580,39 @@ function render() {
     }
   }
 }
+
+// 大别山围剿：官军各部的位置与动向（按原文手动梳理）。标签按屏幕位置错开，缩放后重排
+const unitLayer = L.layerGroup().addTo(map);
+function drawUnits() {
+  unitLayer.clearLayers();
+  if (!map.hasLayer(layers.flags)) return;
+  const limit = currentChapter, mc = factions.ming.color, boxes = [], low = map.getZoom() < 8;
+  const cur = [];
+  for (const u of (dabieU && dabieU.units) || []) {
+    const c = u.s.find(s => s[0] <= limit && limit < s[1]);
+    if (c) cur.push([u, c]);
+  }
+  cur.sort((x, y) => y[1][4][0] - x[1][4][0]);   // 从北往南排，标签向下错开
+  for (const [u, c] of cur) {
+    const past = u.s.filter(s => s[0] <= c[0]), path = [];
+    for (const s of past) if (!path.length || path[path.length - 1] + '' !== s[4] + '') path.push(s[4]);
+    if (path.length > 1) L.polyline(path, {color: mc, weight: 1.5, dashArray: '4 4', opacity: 0.6, interactive: false}).addTo(unitLayer);
+    const pt = map.latLngToContainerPoint(c[4]);
+    const w = low ? 18 : 22 + u.n.length * 11.5, h = 17;
+    let x = pt.x + 6, y = pt.y - h / 2;
+    for (let tries = 0; tries < 12 && boxes.some(q => x < q[2] && x + w > q[0] && y < q[3] && y + h > q[1]); tries++) y += h + 1;
+    boxes.push([x, y, x + w, y + h]);
+    const at = map.containerPointToLatLng([x, y + h / 2]);
+    if (Math.abs(y + h / 2 - pt.y) > 4) L.polyline([c[4], at], {color: mc, weight: 1, opacity: 0.7, interactive: false}).addTo(unitLayer);
+    const hist = past.slice(0, -1).map(s => '<br><small>第 ' + s[0] + ' 章 · ' + esc(s[2]) + '：' + esc(s[3]) + '</small>').join('');
+    L.marker(at, {icon: L.divIcon({className: '', iconSize: null, iconAnchor: [0, 9],
+      html: '<div class="mu"><b>⚔</b><span>' + esc(u.n) + '</span></div>'}), zIndexOffset: 900})
+      .bindTooltip('<b>官军 · ' + esc(u.n) + '</b><br><small>' + esc(u.a) + '</small><br>第 ' + c[0] + ' 章起在' + esc(c[2]) + '：' + esc(c[3]) + hist, {className: 'place-tip mu-tip'})
+      .addTo(unitLayer);
+    L.circleMarker(c[4], {radius: 3.5, color: '#fff', weight: 1, fillColor: mc, fillOpacity: 1, interactive: false}).addTo(unitLayer);
+  }
+}
+map.on('zoomend', drawUnits);
 
 function syncView(animate = true) {
   if (!$('follow').checked) return;
