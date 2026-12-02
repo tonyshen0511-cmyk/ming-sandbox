@@ -159,8 +159,8 @@ const phases = [
 // 大别山根据地：按总寨分块，每块按原文章节逐步扩张、收缩
 const DABIE_TOWNS = {英山:[[30.74,115.68],'英山'], 罗田:[[30.78,115.40],'罗田'], 霍山:[[31.39,116.33],'霍山'], 太湖:[[30.45,116.30],'宿湖'], 潜山:[[30.63,116.58],'潜山']};
 const regionStage = (r, ch) => { let s = null; for (const st of r.stages) if (ch >= st[0]) s = st; return s && s[1] ? s : null; };
-const STAGE_STYLE = {firm: [0.30, null, 0.9], partial: [0.13, '3 5', 0.8], siege: [0.10, '6 6', 0.8], rear: [0.06, '2 6', 0.45]};
-const STAGE_WORD = {firm: '控制', partial: '扩张中，尚未稳定', siege: '官军围剿中', rear: '留守'};
+const STAGE_STYLE = {firm: [0.30, null, 0.9], partial: [0.13, '3 5', 0.8], siege: [0.10, '6 6', 0.8], rear: [0.06, '2 6', 0.45], lost: [0, '2 6', 0.3]};
+const STAGE_WORD = {firm: '控制', partial: '扩张中，尚未稳定', siege: '官军围剿中', rear: '留守', lost: '官军占据'};
 const occupations = [
   {chapter:19,place:'澄城',faction:'wangEr',until:68,resolved:68},
   {chapter:69,place:'宜君',faction:'wangEr',until:70,uncertain:true,resolved:100},
@@ -456,6 +456,12 @@ function render() {
   // 各总寨合并成一整片，中间不画分界线（分区只用于悬停提示）
   if (dabieU) for (const sp of dabieU.spans) if (limit >= sp.from && limit < sp.to) {
     const c = factions.wangTie.color;
+    // 围剿期被官军占据的部分
+    if (sp.ming && sp.ming.length) {
+      const tip = '官军占据（大别山围剿期）' + (dabieU.notes || []).filter(n => limit >= n[0] && limit < n[1]).map(n => '<br>' + esc(n[2] + '：' + n[3])).join('');
+      L.polygon(sp.ming, {color: factions.ming.color, weight: 1, dashArray: '3 4', opacity: 0.6, fillColor: factions.ming.color, fillOpacity: 0.18, smoothFactor: 1.5})
+        .bindTooltip(tip, {className: 'place-tip', sticky: true}).addTo(layers.occ);
+    }
     // 主力奔袭襄阳（第 1898 章起）后只剩留守部队：虚线、淡色
     L.polygon(sp.rings, sp.rear ? {color: c, weight: 1.5, dashArray: '6 5', opacity: 0.6, fillColor: c, fillOpacity: 0.1, smoothFactor: 1.5, interactive: false}
       : {color: c, weight: 2, opacity: 0.85, fillColor: c, fillOpacity: 0.3, smoothFactor: 1.5, interactive: false}).addTo(layers.occ);
